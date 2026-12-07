@@ -155,18 +155,22 @@ if __name__ == '__main__':
     else:
         tls = None
 
-    serial, vers = getInfo(cfg['ENVOY_HOST'])
-    cfg['SERIALNO'] = serial
-    cfg['VERSION'] = vers
-    cfg['TOKFILE'] = '.token'
+    try:
+        serial, vers = getInfo(cfg['ENVOY_HOST'])
+        cfg['SERIALNO'] = serial
+        cfg['VERSION'] = vers
+        cfg['TOKFILE'] = '.token'
 
-    log.info('getting token and data')
-    token = getToken(cfg)
-    livedata = getLiveData(cfg)
-
+        log.info('getting token and data')
+        token = getToken(cfg)
+        livedata = getLiveData(cfg)
+    except Exception as e:
+        log.warning('unable to connect to the Enphase system')
+        log.warning(e)
+        livedata = None
     msgs = []    
     if livedata:
-        log.info('posting data to mq')
+        log.info('posting data to MQ')
         meters = livedata['meters']
         pv_watts = float(meters['pv']['agg_p_mw'])/1000
         storage_watts = float(meters['storage']['agg_p_mw'])/1000
@@ -174,11 +178,11 @@ if __name__ == '__main__':
         load_watts = float(meters['load']['agg_p_mw'])/1000
         meas_time = datetime.datetime.fromtimestamp(int(meters['last_update']), tz=datetime.timezone.utc)
 
-        msgs.append((f'{cfg["MQTT_TOPIC"]}/pv_watts', pv_watts, 1))
-        msgs.append((f'{cfg["MQTT_TOPIC"]}/storage_watts', storage_watts, 1))
-        msgs.append((f'{cfg["MQTT_TOPIC"]}/grid_watts', grid_watts, 1))
-        msgs.append((f'{cfg["MQTT_TOPIC"]}/load_watts', load_watts, 1))
-        msgs.append((f'{cfg["MQTT_TOPIC"]}/lastupdate', meas_time.isoformat()))
+        msgs.append((f'{cfg["MQTT_TOPIC"]}/pv_watts', pv_watts, 1, True))
+        msgs.append((f'{cfg["MQTT_TOPIC"]}/storage_watts', storage_watts, 1, True))
+        msgs.append((f'{cfg["MQTT_TOPIC"]}/grid_watts', grid_watts, 1, True))
+        msgs.append((f'{cfg["MQTT_TOPIC"]}/load_watts', load_watts, 1, True))
+        msgs.append((f'{cfg["MQTT_TOPIC"]}/lastupdate', meas_time.isoformat(),1,True))
         log.info(msgs)
         multiple(msgs=msgs, hostname=cfg['MQTT_HOST'], port=int(cfg['MQTT_PORT']), client_id=clientid, keepalive=60, auth=auth, tls=tls)
         log.info('posted to MQ')

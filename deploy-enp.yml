@@ -1,12 +1,53 @@
-- hosts: ohserver
+- hosts: thelinux
+  vars_files: 
+    - /mnt/c/Users/{{ lookup('env','USER' )}}/apikeys/mqvariables.enc
   vars:
-    srcdir: "/mnt/c/Users/{{ lookup('env','USER' )}}/OneDrive/dev/tackley/enphase_integration"
-    destdir: ~/src/enphase
+    srcdir: "/mnt/c/Users/{{ lookup('env','USER' )}}/OneDrive/dev/tackley/energy/enphase_integration"
+    destdir: ~/src/energy/enphase
     datadir: ~/data/energy
+    envoy_user: markmcintyre99@googlemail.com
+    envoy_ip: 192.168.1.251
+
   tasks:
   - name: Copy files
     copy: src={{ item.src }} dest={{ item.dest }} mode={{ item.mode }}
     with_items:
     - {src: '{{srcdir}}/enphase.sh', dest: '{{destdir}}/', mode: '754', backup: yes }
     - {src: '{{srcdir}}/getEnphaseData.py', dest: '{{destdir}}/', mode: '644', backup: yes }
-    - {src: '{{srcdir}}/config.json', dest: '{{destdir}}/', mode: '644', backup: yes }
+    - {src: '{{srcdir}}/config.json.example', dest: '{{destdir}}/config.json', mode: '644', backup: yes }
+  - name: update mq broker
+    ansible.builtin.replace:
+      path: '{{destdir}}/config.json'
+      regexp: "hostname_or_ipaddress"
+      replace: "metsatpi"
+  - name: update mq user
+    ansible.builtin.replace:
+      path: '{{destdir}}/config.json'
+      regexp: "mq_user"
+      replace: "sensors"
+  - name: update mq passwd
+    ansible.builtin.replace:
+      path: '{{destdir}}/config.json'
+      regexp: "mq_password"
+      replace: "{{ mqsenspassword }}"
+  - name: update mq port 
+    ansible.builtin.replace:
+      path: '{{destdir}}/config.json'
+      regexp: "mq_port"
+      replace: "1883"
+  #
+  - name: envoy username
+    ansible.builtin.replace:
+      path: '{{destdir}}/config.json'
+      regexp: "your_enphase_username"
+      replace: "{{ envoy_user}}"
+  - name: envoy password
+    ansible.builtin.replace:
+      path: '{{destdir}}/config.json'
+      regexp: "your_enphase_password"
+      replace: "{{ envoypassword }}"
+  - name: envoy ip address
+    ansible.builtin.replace:
+      path: '{{destdir}}/config.json'
+      regexp: "envoy_ip_address"
+      replace: "{{ envoy_ip }}"
